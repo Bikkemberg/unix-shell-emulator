@@ -1,0 +1,4 @@
+ls 'single quotes'
+cd
+missing-command
+ls "after error"

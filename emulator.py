@@ -1,4 +1,8 @@
 """Учебный эмулятор командной оболочки с GUI на Tkinter."""
+import argparse
+import csv
+from datetime import datetime
+from pathlib import Path
 import shlex
 import tkinter as tk
 from tkinter import scrolledtext
@@ -9,8 +13,22 @@ class ShellError(Exception):
 
 
 class Shell:
-    def __init__(self):
-        self.vfs_name = 'VFS'
+    def __init__(self, vfs_path=None, log_path=None, script_path=None):
+        self.vfs_path = Path(vfs_path) if vfs_path is not None else None
+        self.log_path = Path(log_path) if log_path is not None else None
+        self.script_path = Path(script_path) if script_path is not None else None
+        self.vfs_name = self.vfs_path.stem if self.vfs_path else 'VFS'
+        self.log_ready = False
+        self.startup_errors = []
+        if self.log_path is not None:
+            try:
+                self.log_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.log_path.open('a', encoding='utf-8-sig', newline='') as stream:
+                    if stream.tell() == 0:
+                        csv.writer(stream).writerow(['datetime', 'command', 'error'])
+                self.log_ready = True
+            except OSError as exc:
+                self.startup_errors.append(f'Не удалось открыть лог: {exc}')
         self.cwd = '/'
         self.running = True
 
@@ -18,7 +36,25 @@ class Shell:
     def prompt(self):
         return f'user@{self.vfs_name}:{self.cwd}$ '
 
+    def log(self, line, error):
+        if self.log_ready:
+            try:
+                with self.log_path.open('a', encoding='utf-8', newline='') as stream:
+                    csv.writer(stream).writerow([
+                        datetime.now().astimezone().isoformat(timespec='seconds'),
+                        line, error])
+            except OSError as exc:
+                return f'Ошибка записи лога: {exc}'
+        return ''
+
     def execute(self, line):
+        if not line.strip():
+            return '', ''
+        result, error = self.dispatch(line)
+        log_error = self.log(line, error)
+        return result, '; '.join(x for x in (error, log_error) if x)
+
+    def dispatch(self, line):
         """REPL: разбор строки, исполнение, результат и текст ошибки."""
         try:
             args = shlex.split(line, posix=True)
@@ -77,6 +113,34 @@ class Terminal:
         self.history_index = 0
         self.entry.focus_set()
         self.write('Эмулятор UNIX. Для выхода введите exit.\n')
+        self.write(f'[config] VFS: {shell.vfs_path}\n'
+                   f'[config] CSV: {shell.log_path}\n'
+                   f'[config] Скрипт: {shell.script_path}\n')
+        for error in shell.startup_errors:
+            self.write('Ошибка: ' + error + '\n', 'error')
+        root.after(0, self.run_script)
+
+    def run_script(self):
+        path = self.shell.script_path
+        if path is None:
+            return
+        self.write(f'--- Стартовый скрипт: {path} ---\n')
+        try:
+            lines = path.read_text(encoding='utf-8-sig').splitlines()
+        except (OSError, UnicodeError) as exc:
+            error = f'Не удалось прочитать стартовый скрипт: {exc}'
+            self.write('Ошибка: ' + error + '\n', 'error')
+            self.shell.log(f'[script] {path}', error)
+            return
+        for number, line in enumerate(lines, 1):
+            if not line.strip() or line.lstrip().startswith('#'):
+                continue
+            if not self.shell.running:
+                break
+            if self.run_line(line):
+                self.write(f'[script] Строка {number} пропущена.\n', 'error')
+        if self.shell.running:
+            self.write('--- Конец скрипта ---\n')
 
     def write(self, text, tag=None):
         self.output.configure(state='normal')
@@ -122,9 +186,24 @@ class Terminal:
         return 'break'
 
 
+BASE = Path(__file__).resolve().parent
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description='Графический эмулятор UNIX')
+    parser.add_argument('--vfs', type=Path, default=BASE / 'examples' / 'nested.json',
+                        help='путь к JSON-файлу VFS')
+    parser.add_argument('--log', type=Path, default=BASE / 'logs' / 'commands.csv',
+                        help='путь к CSV-логу')
+    parser.add_argument('--script', type=Path, default=None,
+                        help='путь к стартовому скрипту')
+    return parser.parse_args(argv)
+
+
 def main():
+    args = parse_args()
     root = tk.Tk()
-    Terminal(root, Shell())
+    Terminal(root, Shell(args.vfs, args.log, args.script))
     root.mainloop()
 
 

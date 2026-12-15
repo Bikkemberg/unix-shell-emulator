@@ -1,0 +1,8 @@
+# Проверка REPL, кавычек, логирования и продолжения после ошибки
+ls "my folder" 'second argument'
+cd "my folder"
+cd a b
+unknown
+ls "unclosed
+exit extra
+ls /
