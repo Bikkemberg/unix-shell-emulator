@@ -1,0 +1,10 @@
+# Этап 3: при старте загружается VFS и отображается motd (если есть).
+# ls и cd на этом этапе ещё являются заглушками.
+ls
+ls "/home/user/my folder"
+cd /home/user/docs
+cd a b
+unknown
+ls "unclosed
+exit extra
+ls /

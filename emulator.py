@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 import tkinter as tk
 from tkinter import scrolledtext
+from vfs import VFS, VFSError
 
 
 class ShellError(Exception):
@@ -22,6 +23,12 @@ class Shell:
         self.startup_errors = []
         if self.log_path is not None:
             try:
+                if self.vfs_path is not None and (
+                    self.log_path.resolve() == self.vfs_path.resolve() or
+                    (self.log_path.exists() and self.vfs_path.exists() and
+                     self.log_path.samefile(self.vfs_path))
+                ):
+                    raise OSError('лог не может совпадать с исходным файлом VFS')
                 self.log_path.parent.mkdir(parents=True, exist_ok=True)
                 with self.log_path.open('a', encoding='utf-8-sig', newline='') as stream:
                     if stream.tell() == 0:
@@ -29,7 +36,15 @@ class Shell:
                 self.log_ready = True
             except OSError as exc:
                 self.startup_errors.append(f'Не удалось открыть лог: {exc}')
-        self.cwd = '/'
+        self.vfs = None
+        if self.vfs_path is not None:
+            try:
+                self.vfs = VFS(self.vfs_path)
+            except (VFSError, RecursionError) as exc:
+                message = str(exc)
+                self.startup_errors.append(message)
+                self.log(f'[vfs] {self.vfs_path}', message)
+        self.cwd = '/' 
         self.running = True
 
     @property
@@ -118,6 +133,10 @@ class Terminal:
                    f'[config] Скрипт: {shell.script_path}\n')
         for error in shell.startup_errors:
             self.write('Ошибка: ' + error + '\n', 'error')
+        if shell.vfs is not None:
+            message = shell.vfs.motd()
+            if message:
+                self.write(message.rstrip('\n') + '\n')
         root.after(0, self.run_script)
 
     def run_script(self):
