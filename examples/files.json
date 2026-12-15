@@ -1,10 +1,26 @@
 {
   "type": "dir",
   "children": {
-    "motd": {"type": "file", "content": "Добро пожаловать! VFS с несколькими файлами."},
-    "hello.txt": {"type": "file", "content": "Hello, world!"},
-    "my file.txt": {"type": "file", "content": "Имя содержит пробел."},
-    ".hidden": {"type": "file", "content": "hidden"},
-    "binary.bin": {"type": "file", "encoding": "base64", "content": "AAEC/w=="}
+    "motd": {
+      "type": "file",
+      "content": "Добро пожаловать! VFS с несколькими файлами."
+    },
+    "hello.txt": {
+      "type": "file",
+      "content": "Hello, world!"
+    },
+    "my file.txt": {
+      "type": "file",
+      "content": "Имя содержит пробел."
+    },
+    ".hidden": {
+      "type": "file",
+      "content": "hidden"
+    },
+    "binary.bin": {
+      "type": "file",
+      "encoding": "base64",
+      "content": "AAEC/w=="
+    }
   }
 }

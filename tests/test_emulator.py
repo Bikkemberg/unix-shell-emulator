@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import tkinter as tk
 import unittest
-from emulator import Shell, Terminal, parse_args
+from src.emulator import Shell, Terminal, parse_args
 
 BASE = Path(__file__).resolve().parents[1]
 EXAMPLES = BASE / 'examples'
@@ -32,9 +32,18 @@ class ShellTests(unittest.TestCase):
         self.assertIn('home', self.ok('ls').splitlines())
         self.assertNotIn('.hidden', self.ok('ls').splitlines())
         self.assertIn('.hidden', self.ok('ls -a').splitlines())
-        self.assertEqual(self.ok('ls "/home/user/docs/my file.txt"'), 'my file.txt')
-        self.assertEqual(self.ok("ls '/home/user/docs/my file.txt'"), 'my file.txt')
-        self.assertEqual(self.ok(r'ls /home/user/docs/my\ file.txt'), 'my file.txt')
+        self.assertEqual(
+            self.ok('ls "/home/user/docs/my file.txt"'),
+            'my file.txt'
+        )
+        self.assertEqual(
+            self.ok("ls '/home/user/docs/my file.txt'"),
+            'my file.txt'
+        )
+        self.assertEqual(
+            self.ok(r'ls /home/user/docs/my\ file.txt'),
+            'my file.txt'
+        )
 
     def test_navigation(self):
         self.ok('cd /home/user')
@@ -80,7 +89,10 @@ class ShellTests(unittest.TestCase):
             self.assertFalse(shell.startup_errors)
             self.assertEqual(bool(shell.vfs.motd()), name != 'minimal')
         shell = Shell(EXAMPLES / 'files.json')
-        self.assertEqual(shell.vfs.resolve('/binary.bin')[1]['content'], 'AAEC/w==')
+        self.assertEqual(
+            shell.vfs.resolve('/binary.bin')[1]['content'],
+            'AAEC/w=='
+        )
 
     def test_bad_vfs(self):
         path = Path(self.tmp.name) / 'bad.json'
@@ -101,10 +113,19 @@ class ShellTests(unittest.TestCase):
         self.ok('cp "my file.txt" copy.txt')
         self.ok('cp copy.txt /tmp')
         self.ok('cp notes.txt copy.txt')
-        self.assertEqual(self.shell.vfs.resolve('/tmp/copy.txt')[1]['content'], 'Файл с пробелом в имени')
-        self.assertEqual(self.shell.vfs.resolve('copy.txt', self.shell.cwd)[1]['content'], 'Учебные заметки')
+        self.assertEqual(
+            self.shell.vfs.resolve('/tmp/copy.txt')[1]['content'],
+            'Файл с пробелом в имени'
+        )
+        self.assertEqual(
+            self.shell.vfs.resolve('copy.txt', self.shell.cwd)[1]['content'],
+            'Учебные заметки'
+        )
         self.ok('cp /home/user/pictures/binary.bin /tmp/binary.bin')
-        self.assertEqual(self.shell.vfs.resolve('/tmp/binary.bin')[1]['content'], 'AAEC/w==')
+        self.assertEqual(
+            self.shell.vfs.resolve('/tmp/binary.bin')[1]['content'],
+            'AAEC/w=='
+        )
         self.assertEqual(self.source.read_bytes(), self.before)
         self.assertNotIn('copy.txt', Shell(self.source).execute('ls /tmp')[0])
 
@@ -115,14 +136,18 @@ class ShellTests(unittest.TestCase):
         self.ok('cp -r /home/user/docs /tmp/renamed')
         self.ok('cp /readme.txt /tmp/renamed/extra.txt')
         self.assertNotIn('extra.txt', self.ok('ls /home/user/docs'))
-        for line in ['cp /home /tmp', 'cp /readme.txt /readme.txt', 'cp -r /home /home/user',
-                     'cp /missing /tmp', 'cp /readme.txt /missing/a', 'cp /readme.txt /missing/',
+        for line in ['cp /home /tmp', 'cp /readme.txt /readme.txt',
+                     'cp -r /home /home/user',
+                     'cp /missing /tmp', 'cp /readme.txt /missing/a',
+                     'cp /readme.txt /missing/',
                      'cp -r /home /readme.txt', 'cp -r / /tmp']:
             self.bad(line)
         self.assertEqual(self.source.read_bytes(), self.before)
 
     def test_cli(self):
-        args = parse_args(['--vfs', 'x.json', '--log', 'x.csv', '--script', 'x.txt'])
+        args = parse_args(
+            ['--vfs', 'x.json', '--log', 'x.csv', '--script', 'x.txt']
+        )
         self.assertEqual(args.vfs, Path('x.json'))
         self.assertEqual(args.log, Path('x.csv'))
         self.assertEqual(args.script, Path('x.txt'))
@@ -136,8 +161,13 @@ class GUITests(unittest.TestCase):
             self.skipTest(f'Нет графического дисплея: {exc}')
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / 'script.txt'
-            script.write_text('cd /home/user/docs\nls "bad\ncp notes.txt test.txt\nls\n', encoding='utf-8')
-            shell = Shell(EXAMPLES / 'nested.json', Path(tmp) / 'log.csv', script)
+            script.write_text(
+                'cd /home/user/docs\nls "bad\ncp notes.txt test.txt\nls\n',
+                encoding='utf-8'
+            )
+            shell = Shell(
+                EXAMPLES / 'nested.json', Path(tmp) / 'log.csv', script
+            )
             term = Terminal(root, shell)
             try:
                 root.update()
@@ -166,11 +196,17 @@ class GUITests(unittest.TestCase):
         except tk.TclError as exc:
             self.skipTest(f'Нет графического дисплея: {exc}')
         with tempfile.TemporaryDirectory() as tmp:
-            shell = Shell(EXAMPLES / 'minimal.json', Path(tmp) / 'log.csv', Path(tmp) / 'missing.txt')
+            shell = Shell(
+                EXAMPLES / 'minimal.json', Path(tmp) / 'log.csv',
+                Path(tmp) / 'missing.txt'
+            )
             term = Terminal(root, shell)
             try:
                 root.update()
-                self.assertIn('Не удалось прочитать стартовый скрипт', term.output.get('1.0', 'end'))
+                self.assertIn(
+                    'Не удалось прочитать стартовый скрипт',
+                    term.output.get('1.0', 'end')
+                )
                 self.assertTrue(shell.running)
             finally:
                 root.destroy()

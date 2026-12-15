@@ -8,7 +8,7 @@ import platform
 import time
 import tkinter as tk
 from tkinter import scrolledtext
-from vfs import VFS, VFSError
+from .vfs import VFS, VFSError
 
 
 class ShellError(Exception):
@@ -19,25 +19,13 @@ class Shell:
     def __init__(self, vfs_path=None, log_path=None, script_path=None):
         self.vfs_path = Path(vfs_path) if vfs_path is not None else None
         self.log_path = Path(log_path) if log_path is not None else None
-        self.script_path = Path(script_path) if script_path is not None else None
+        self.script_path = (
+            Path(script_path) if script_path is not None else None
+        )
         self.vfs_name = self.vfs_path.stem if self.vfs_path else 'VFS'
         self.log_ready = False
         self.startup_errors = []
-        if self.log_path is not None:
-            try:
-                if self.vfs_path is not None and (
-                    self.log_path.resolve() == self.vfs_path.resolve() or
-                    (self.log_path.exists() and self.vfs_path.exists() and
-                     self.log_path.samefile(self.vfs_path))
-                ):
-                    raise OSError('лог не может совпадать с исходным файлом VFS')
-                self.log_path.parent.mkdir(parents=True, exist_ok=True)
-                with self.log_path.open('a', encoding='utf-8-sig', newline='') as stream:
-                    if stream.tell() == 0:
-                        csv.writer(stream).writerow(['datetime', 'command', 'error'])
-                self.log_ready = True
-            except OSError as exc:
-                self.startup_errors.append(f'Не удалось открыть лог: {exc}')
+        self.prepare_log()
         self.vfs = None
         if self.vfs_path is not None:
             try:
@@ -50,6 +38,29 @@ class Shell:
         self.started = time.monotonic()
         self.running = True
 
+    def prepare_log(self):
+        if self.log_path is not None:
+            try:
+                if self.vfs_path is not None and (
+                    self.log_path.resolve() == self.vfs_path.resolve() or
+                    (self.log_path.exists() and self.vfs_path.exists() and
+                     self.log_path.samefile(self.vfs_path))
+                ):
+                    raise OSError(
+                        'лог не может совпадать с исходным файлом VFS'
+                    )
+                self.log_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.log_path.open(
+                    'a', encoding='utf-8-sig', newline=''
+                ) as stream:
+                    if stream.tell() == 0:
+                        csv.writer(stream).writerow(
+                            ['datetime', 'command', 'error']
+                        )
+                self.log_ready = True
+            except OSError as exc:
+                self.startup_errors.append(f'Не удалось открыть лог: {exc}')
+
     @property
     def prompt(self):
         return f'user@{self.vfs_name}:{self.cwd}$ '
@@ -57,9 +68,13 @@ class Shell:
     def log(self, line, error):
         if self.log_ready:
             try:
-                with self.log_path.open('a', encoding='utf-8', newline='') as stream:
+                with self.log_path.open(
+                    'a', encoding='utf-8', newline=''
+                ) as stream:
                     csv.writer(stream).writerow([
-                        datetime.now().astimezone().isoformat(timespec='seconds'),
+                        datetime.now().astimezone().isoformat(
+                            timespec='seconds'
+                        ),
                         line, error])
             except OSError as exc:
                 return f'Ошибка записи лога: {exc}'
@@ -103,7 +118,9 @@ class Shell:
                 paths.append(arg)
         if len(paths) > 1:
             raise ShellError('ls: использование: ls [-a] [путь]')
-        path, node = self.require_vfs().resolve(paths[0] if paths else '.', self.cwd)
+        path, node = self.require_vfs().resolve(
+            paths[0] if paths else '.', self.cwd
+        )
         if node['type'] == 'file':
             return path.rsplit('/', 1)[-1]
         names = sorted(node['children'])
@@ -116,7 +133,9 @@ class Shell:
     def cmd_cd(self, args):
         if len(args) > 1:
             raise ShellError('cd: использование: cd [путь]')
-        path, node = self.require_vfs().resolve(args[0] if args else '/', self.cwd)
+        path, node = self.require_vfs().resolve(
+            args[0] if args else '/', self.cwd
+        )
         if node['type'] != 'dir':
             raise ShellError(f'cd: {path}: не является каталогом')
         self.cwd = path
@@ -135,7 +154,8 @@ class Shell:
         if not args:
             return 'VFS-UNIX'
         if args == ['-a']:
-            return f'VFS-UNIX {self.vfs_name} 1.0 {platform.machine() or "unknown"}'
+            machine = platform.machine() or 'unknown'
+            return f'VFS-UNIX {self.vfs_name} 1.0 {machine}'
         raise ShellError('uname: использование: uname [-a]')
 
     def cmd_cp(self, args):
@@ -145,11 +165,15 @@ class Shell:
             if arg in ('-r', '-R'):
                 recursive = True
             elif arg.startswith('-'):
-                raise ShellError('cp: использование: cp [-r|-R] источник назначение')
+                raise ShellError(
+                    'cp: использование: cp [-r|-R] источник назначение'
+                )
             else:
                 paths.append(arg)
         if len(paths) != 2:
-            raise ShellError('cp: использование: cp [-r|-R] источник назначение')
+            raise ShellError(
+                'cp: использование: cp [-r|-R] источник назначение'
+            )
         self.require_vfs().copy(paths[0], paths[1], self.cwd, recursive)
         return ''
 
@@ -267,15 +291,19 @@ class Terminal:
         return 'break'
 
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[1]
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description='Графический эмулятор UNIX')
-    parser.add_argument('--vfs', type=Path, default=BASE / 'examples' / 'nested.json',
-                        help='путь к JSON-файлу VFS')
-    parser.add_argument('--log', type=Path, default=BASE / 'logs' / 'commands.csv',
-                        help='путь к CSV-логу')
+    parser.add_argument(
+        '--vfs', type=Path, default=BASE / 'examples' / 'nested.json',
+        help='путь к JSON-файлу VFS'
+    )
+    parser.add_argument(
+        '--log', type=Path, default=BASE / 'logs' / 'commands.csv',
+        help='путь к CSV-логу'
+    )
     parser.add_argument('--script', type=Path, default=None,
                         help='путь к стартовому скрипту')
     return parser.parse_args(argv)

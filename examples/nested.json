@@ -1,25 +1,58 @@
 {
   "type": "dir",
   "children": {
-    "motd": {"type": "file", "content": "Добро пожаловать в виртуальную UNIX-систему!"},
-    "readme.txt": {"type": "file", "content": "Все операции выполняются в оперативной памяти."},
-    ".hidden": {"type": "file", "content": "hidden"},
+    "motd": {
+      "type": "file",
+      "content": "Добро пожаловать в виртуальную UNIX-систему!"
+    },
+    "readme.txt": {
+      "type": "file",
+      "content": "Все операции выполняются в оперативной памяти."
+    },
+    ".hidden": {
+      "type": "file",
+      "content": "hidden"
+    },
     "home": {
-      "type": "dir", "children": {
+      "type": "dir",
+      "children": {
         "user": {
-          "type": "dir", "children": {
-            "docs": {"type": "dir", "children": {
-              "notes.txt": {"type": "file", "content": "Учебные заметки"},
-              "my file.txt": {"type": "file", "content": "Файл с пробелом в имени"}
-            }},
-            "pictures": {"type": "dir", "children": {
-              "binary.bin": {"type": "file", "encoding": "base64", "content": "AAEC/w=="}
-            }},
-            "my folder": {"type": "dir", "children": {}}
+          "type": "dir",
+          "children": {
+            "docs": {
+              "type": "dir",
+              "children": {
+                "notes.txt": {
+                  "type": "file",
+                  "content": "Учебные заметки"
+                },
+                "my file.txt": {
+                  "type": "file",
+                  "content": "Файл с пробелом в имени"
+                }
+              }
+            },
+            "pictures": {
+              "type": "dir",
+              "children": {
+                "binary.bin": {
+                  "type": "file",
+                  "encoding": "base64",
+                  "content": "AAEC/w=="
+                }
+              }
+            },
+            "my folder": {
+              "type": "dir",
+              "children": {}
+            }
           }
         }
       }
     },
-    "tmp": {"type": "dir", "children": {}}
+    "tmp": {
+      "type": "dir",
+      "children": {}
+    }
   }
 }
