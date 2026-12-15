@@ -58,3 +58,33 @@ class VFS:
         if node.get('encoding', 'text') == 'base64':
             return base64.b64decode(node['content']).decode('utf-8', errors='replace')
         return node['content']
+
+    def resolve(self, path, cwd='/'):
+        """Возвращает канонический путь и узел; не обращается к диску."""
+        if not path:
+            raise VFSError('пустой путь')
+        parts = [] if path.startswith('/') else cwd.strip('/').split('/') if cwd != '/' else []
+        node = self.root
+        for part in parts:
+            node = node['children'][part]
+        for part in path.split('/'):
+            if not part:
+                continue
+            if node['type'] != 'dir':
+                raise VFSError(f'{path}: не является каталогом')
+            if part == '.':
+                continue
+            if part == '..':
+                if parts:
+                    parts.pop()
+                node = self.root
+                for name in parts:
+                    node = node['children'][name]
+                continue
+            if part not in node['children']:
+                raise VFSError(f'{path}: нет такого файла или каталога')
+            node = node['children'][part]
+            parts.append(part)
+        if path.endswith('/') and node['type'] != 'dir':
+            raise VFSError(f'{path}: не является каталогом')
+        return '/' + '/'.join(parts), node

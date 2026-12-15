@@ -4,6 +4,8 @@ import csv
 from datetime import datetime
 from pathlib import Path
 import shlex
+import platform
+import time
 import tkinter as tk
 from tkinter import scrolledtext
 from vfs import VFS, VFSError
@@ -44,7 +46,8 @@ class Shell:
                 message = str(exc)
                 self.startup_errors.append(message)
                 self.log(f'[vfs] {self.vfs_path}', message)
-        self.cwd = '/' 
+        self.cwd = '/'
+        self.started = time.monotonic()
         self.running = True
 
     @property
@@ -80,16 +83,60 @@ class Shell:
             if handler is None:
                 raise ShellError(f'{command}: команда не найдена')
             return handler(params), ''
-        except (ValueError, ShellError) as exc:
+        except (ValueError, ShellError, VFSError) as exc:
             return '', str(exc)
 
+    def require_vfs(self):
+        if self.vfs is None:
+            raise ShellError('VFS не загружена')
+        return self.vfs
+
     def cmd_ls(self, args):
-        return f'ls: {args!r}'
+        show_hidden = False
+        paths = []
+        for arg in args:
+            if arg == '-a':
+                show_hidden = True
+            elif arg.startswith('-'):
+                raise ShellError('ls: использование: ls [-a] [путь]')
+            else:
+                paths.append(arg)
+        if len(paths) > 1:
+            raise ShellError('ls: использование: ls [-a] [путь]')
+        path, node = self.require_vfs().resolve(paths[0] if paths else '.', self.cwd)
+        if node['type'] == 'file':
+            return path.rsplit('/', 1)[-1]
+        names = sorted(node['children'])
+        if not show_hidden:
+            names = [name for name in names if not name.startswith('.')]
+        else:
+            names = ['.', '..'] + names
+        return '\n'.join(names)
 
     def cmd_cd(self, args):
         if len(args) > 1:
-            raise ShellError('cd: ожидается не более одного аргумента')
-        return f'cd: {args!r}'
+            raise ShellError('cd: использование: cd [путь]')
+        path, node = self.require_vfs().resolve(args[0] if args else '/', self.cwd)
+        if node['type'] != 'dir':
+            raise ShellError(f'cd: {path}: не является каталогом')
+        self.cwd = path
+        return ''
+
+    def cmd_uptime(self, args):
+        if args:
+            raise ShellError('uptime: аргументы не поддерживаются')
+        seconds = int(time.monotonic() - self.started)
+        days, seconds = divmod(seconds, 86400)
+        hours, seconds = divmod(seconds, 3600)
+        minutes, seconds = divmod(seconds, 60)
+        return f'up {days}d {hours:02}:{minutes:02}:{seconds:02}'
+
+    def cmd_uname(self, args):
+        if not args:
+            return 'VFS-UNIX'
+        if args == ['-a']:
+            return f'VFS-UNIX {self.vfs_name} 1.0 {platform.machine() or "unknown"}'
+        raise ShellError('uname: использование: uname [-a]')
 
     def cmd_exit(self, args):
         if args:

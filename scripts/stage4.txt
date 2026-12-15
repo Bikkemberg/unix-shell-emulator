@@ -1,0 +1,29 @@
+# Основные команды, варианты путей и ошибки
+ls
+ls -a
+ls /home/user/docs
+ls /readme.txt
+cd /home/user
+ls
+cd "my folder"
+ls
+cd ../docs
+ls
+cd .
+cd ..
+cd
+ls /missing
+ls -z
+ls / /tmp
+cd /readme.txt
+cd /missing
+cd a b
+uptime
+uptime x
+uname
+uname -a
+uname -z
+unknown
+ls "unclosed
+exit extra
+ls /

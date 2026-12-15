@@ -7,3 +7,6 @@ Python 3, Tkinter. Запуск: `python emulator.py`.
 
 ## Этап 3
 VFS загружается из JSON без распаковки. Каталоги имеют тип `dir` и объект `children`, файлы — тип `file`, строку `content` и необязательное поле `encoding` (`text` или `base64`). При запуске выводится корневой `motd`. Три варианта VFS проверяются через `launchers/vfs_minimal`, `vfs_files`, `vfs_nested`.
+
+## Этап 4
+Реализованы `ls [-a] [путь]`, `cd [путь]`, `uptime`, `uname [-a]`. `cd` без аргументов возвращает в корень. `uptime` показывает время работы эмулятора, `uname` — имя виртуальной ОС. Запуск демонстрации: `launchers/stage4.bat` или `stage4.sh`.
