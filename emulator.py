@@ -138,6 +138,21 @@ class Shell:
             return f'VFS-UNIX {self.vfs_name} 1.0 {platform.machine() or "unknown"}'
         raise ShellError('uname: использование: uname [-a]')
 
+    def cmd_cp(self, args):
+        recursive = False
+        paths = []
+        for arg in args:
+            if arg in ('-r', '-R'):
+                recursive = True
+            elif arg.startswith('-'):
+                raise ShellError('cp: использование: cp [-r|-R] источник назначение')
+            else:
+                paths.append(arg)
+        if len(paths) != 2:
+            raise ShellError('cp: использование: cp [-r|-R] источник назначение')
+        self.require_vfs().copy(paths[0], paths[1], self.cwd, recursive)
+        return ''
+
     def cmd_exit(self, args):
         if args:
             raise ShellError('exit: аргументы не поддерживаются')

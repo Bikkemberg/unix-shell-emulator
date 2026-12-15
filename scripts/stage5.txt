@@ -1,0 +1,45 @@
+# Демонстрация всех команд итогового проекта
+ls /
+ls -a /
+uname
+uname -a
+uptime
+cd /home/user/docs
+ls
+cp notes.txt copy.txt
+ls
+cp "my file.txt" "new file.txt"
+ls
+cp copy.txt /tmp
+ls /tmp
+cp "my file.txt" copy.txt
+cp /home/user/pictures/binary.bin /tmp/binary.bin
+ls /tmp
+cp -r /home/user/docs /tmp/docs_copy
+ls /tmp/docs_copy
+cp -R /home/user/pictures /tmp
+ls /tmp/pictures
+cp -r /home/user/pictures /tmp
+cp /home/user/docs /tmp
+cp notes.txt notes.txt
+cp -r /home/user /home/user/docs/loop
+cp missing.txt /tmp
+cp notes.txt /missing/file.txt
+cp notes.txt /missing/
+cp notes.txt
+cp -z notes.txt other.txt
+cp -r /home/user/docs /readme.txt
+cp -r / /tmp
+cd /readme.txt
+cd /missing
+ls -z
+uname extra
+uptime extra
+unknown
+ls "unclosed
+exit extra
+cd ..
+cd "my folder"
+cd
+ls /tmp
+# Для завершения вручную введите exit.

@@ -1,6 +1,7 @@
 """Дерево VFS, загружаемое из JSON исключительно в память."""
 import base64
 import binascii
+from copy import deepcopy
 import json
 from pathlib import Path
 
@@ -8,9 +9,6 @@ from pathlib import Path
 class VFSError(Exception):
     pass
 
-
-def directory(children=None):
-    return {'type': 'dir', 'children': {} if children is None else children}
 
 
 def validate(node, path='/'):
@@ -88,3 +86,55 @@ class VFS:
         if path.endswith('/') and node['type'] != 'dir':
             raise VFSError(f'{path}: не является каталогом')
         return '/' + '/'.join(parts), node
+
+    def copy(self, source, destination, cwd='/', recursive=False):
+        """Копирует узлы дерева; исходный JSON не записывается обратно."""
+        src_path, src = self.resolve(source, cwd)
+        if src_path == '/':
+            raise VFSError('cp: копирование корня VFS не поддерживается')
+        if src['type'] == 'dir' and not recursive:
+            raise VFSError('cp: каталог требует параметра -r')
+        if not destination:
+            raise VFSError('cp: пустой путь назначения')
+        basename = src_path.rsplit('/', 1)[-1]
+        try:
+            dest_path, dest_node = self.resolve(destination, cwd)
+        except VFSError:
+            if destination.endswith('/'):
+                raise
+            parent, _, name = destination.rpartition('/')
+            if not name or name in ('.', '..'):
+                raise
+            parent_path, parent_node = self.resolve(parent or ('/' if destination.startswith('/') else '.'), cwd)
+            if parent_node['type'] != 'dir':
+                raise VFSError('cp: родитель назначения не является каталогом')
+        else:
+            if dest_node['type'] == 'dir':
+                parent_path, parent_node, name = dest_path, dest_node, basename
+            else:
+                parent_path, _, name = dest_path.rpartition('/')
+                parent_path, parent_node = self.resolve(parent_path or '/')
+        if '\0' in name:
+            raise VFSError('cp: недопустимое имя файла')
+        target_path = parent_path.rstrip('/') + '/' + name
+        if target_path == src_path:
+            raise VFSError('cp: источник и назначение совпадают')
+        if src['type'] == 'dir' and target_path.startswith(src_path + '/'):
+            raise VFSError('cp: нельзя копировать каталог внутрь самого себя')
+        existing = parent_node['children'].get(name)
+        # Сначала формируем результат отдельно: при конфликте VFS не меняется.
+        merged = self._merge(src, existing)
+        parent_node['children'][name] = merged
+
+    @classmethod
+    def _merge(cls, source, target):
+        if target is None:
+            return deepcopy(source)
+        if source['type'] != target['type']:
+            raise VFSError('cp: конфликт типов файла и каталога')
+        if source['type'] == 'file':
+            return deepcopy(source)
+        result = deepcopy(target)
+        for name, child in source['children'].items():
+            result['children'][name] = cls._merge(child, result['children'].get(name))
+        return result
